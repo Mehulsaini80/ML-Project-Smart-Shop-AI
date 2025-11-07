@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Product Inquiry - SmartShop AI</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body>
+    <!-- Navigation -->
+    <nav class="navbar">
+        <div class="nav-container">
+            <div class="logo">
+                <i class="fas fa-shopping-bag"></i>
+                <span>SmartShop AI</span>
+            </div>
+            <ul class="nav-menu">
+                <li><a href="/">Home</a></li>
+                <li><a href="/predict">Predict Product Discounts</a></li>
+                <li><a href="/contact">Contact</a></li>
+                <li><a href="/inquiry" class="active">Inquiry</a></li>
+                <li><a href="/admin/login">Admin</a></li>
+                <a href="/logout" class="btn-login-nav">
+                    <i class="fas fa-sign-out-alt"></i> 
+                    <span>Logout</span>
+                </a>
+            </ul>
+            <div class="hamburger">
+                <span></span>
+                <span></span>
+                <span></span>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Inquiry Section -->
+    <section class="contact-section">
+        <div class="container">
+            <div class="section-header">
+                <h2>Product <span class="gradient-text">Inquiry</span></h2>
+                <p>Have detailed questions about products? Fill out our inquiry form below</p>
+            </div>
+
+            <div class="inquiry-container">
+                <!-- Left Side: Info Cards -->
+                <div class="inquiry-info">
+                    <div class="contact-card">
+                        <div class="contact-icon">
+                            <i class="fas fa-clipboard-list"></i>
+                        </div>
+                        <h3>Detailed Inquiries</h3>
+                        <p>For product specifications, bulk orders, partnerships, or technical questions</p>
+                    </div>
+
+                    <div class="contact-card">
+                        <div class="contact-icon">
+                            <i class="fas fa-envelope-circle-check"></i>
+                        </div>
+                        <h3>Email Confirmation</h3>
+                        <p>✅ You'll receive an instant confirmation email after submitting your inquiry</p>
+                    </div>
+
+                    <div class="contact-card">
+                        <div class="contact-icon">
+                            <i class="fas fa-clock"></i>
+                        </div>
+                        <h3>Response Time</h3>
+                        <p>We typically respond within 24-48 hours on business days</p>
+                    </div>
+
+                    <div class="contact-card">
+                        <div class="contact-icon">
+                            <i class="fas fa-database"></i>
+                        </div>
+                        <h3>Data Security</h3>
+                        <p>🔒 Your inquiry is securely stored and processed via Google Sheets & Zapier</p>
+                    </div>
+
+                    <div class="contact-card">
+                        <div class="contact-icon">
+                            <i class="fas fa-headset"></i>
+                        </div>
+                        <h3>Need Quick Help?</h3>
+                        <p>Visit our <a href="/contact" style="color: #667eea; text-decoration: underline;">Contact Page</a> for instant support</p>
+                    </div>
+                </div>
+
+                <!-- Right Side: Google Form -->
+                <div class="inquiry-form-wrapper">
+                    <h3><i class="fas fa-file-alt"></i> Inquiry Form</h3>
+                    <p style="color: var(--text-secondary); margin-bottom: 2rem;">Please fill out all required fields below</p>
+                    
+                    <!-- YOUR GOOGLE FORM EMBEDDED -->
+                    <iframe 
+                        src="https://docs.google.com/forms/d/e/1FAIpQLSdRJG2tR4Hc0UShFRpenG9VINNmFXJHMaSV0AhdiOrLPhbHGA/viewform?embedded=true" 
+                        width="100%" 
+                        height="1000" 
+                        frameborder="0" 
+                        marginheight="0" 
+                        marginwidth="0"
+                        style="border-radius: 10px; background: var(--bg-dark);">
+                        Loading…
+                    </iframe>
+                </div>
+            </div>
+
+            <!-- What Happens After Submission -->
+            <div class="inquiry-features" style="margin-top: 4rem;">
+                <div class="section-header">
+                    <h3>What Happens After You Submit?</h3>
+                </div>
+                <div class="features-grid" style="grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 2rem; margin-top: 2rem;">
+                    <div class="feature-card">
+                        <div class="feature-icon">
+                            <i class="fas fa-paper-plane"></i>
+                        </div>
+                        <h4>1. Instant Submission</h4>
+                        <p>Your inquiry is instantly recorded in our system via Google Forms</p>
+                    </div>
+                    <div class="feature-card">
+                        <div class="feature-icon">
+                            <i class="fas fa-robot"></i>
+                        </div>
+                        <h4>2. Automated Processing</h4>
+                        <p>Zapier automatically processes and stores your data in Google Sheets</p>
+                    </div>
+                    <div class="feature-card">
+                        <div class="feature-icon">
+                            <i class="fas fa-envelope"></i>
+                        </div>
+                        <h4>3. Email Confirmation</h4>
+                        <p>You'll receive a confirmation email with your inquiry details</p>
+                    </div>
+                    <div class="feature-card">
+                        <div class="feature-icon">
+                            <i class="fas fa-user-tie"></i>
+                        </div>
+                        <h4>4. Team Review</h4>
+                        <p>Our team reviews your inquiry and prepares a personalized response</p>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+    </section>
+
+    <!-- Footer -->
+    <footer class="footer">
+        <div class="container">
+            <div class="footer-content">
+                <div class="footer-section">
+                    <h3><i class="fas fa-shopping-bag"></i> SmartShop AI</h3>
+                    <p>Your intelligent shopping companion powered by machine learning.</p>
+                </div>
+                <div class="footer-section">
+                    <h4>Quick Links</h4>
+                    <ul>
+                        <li><a href="/">Home</a></li>
+                        <li><a href="/predict">Predictions</a></li>
+                        <li><a href="/contact">Contact</a></li>
+                        <li><a href="/inquiry">Inquiry</a></li>
+                    </ul>
+                </div>
+                <div class="footer-section">
+                    <h4>Connect</h4>
+                    <div class="social-links">
+                        <a href="#"><i class="fab fa-facebook"></i></a>
+                        <a href="#"><i class="fab fa-twitter"></i></a>
+                        <a href="#"><i class="fab fa-instagram"></i></a>
+                        <a href="#"><i class="fab fa-linkedin"></i></a>
+                    </div>
+                </div>
+            </div>
+            <div class="footer-bottom">
+                <p>&copy; 2025 SmartShop AI. All rights reserved.</p>
+            </div>
+        </div>
+    </footer>
+
+    <script src="{{ url_for('static', filename='main.js') }}"></script>
+</body>
+</html>

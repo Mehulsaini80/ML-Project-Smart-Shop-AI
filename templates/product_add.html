@@ -1,0 +1,566 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Product Card Generator - Create Affiliate Cards</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+
+        .header {
+            text-align: center;
+            color: white;
+            margin-bottom: 30px;
+        }
+
+        .header h1 {
+            font-size: 2.5rem;
+            margin-bottom: 10px;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.2);
+        }
+
+        .header p {
+            font-size: 1.1rem;
+            opacity: 0.9;
+        }
+
+        .main-content {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 30px;
+            margin-bottom: 30px;
+        }
+
+        @media (max-width: 1024px) {
+            .main-content {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .form-section, .preview-section {
+            background: white;
+            border-radius: 20px;
+            padding: 30px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.2);
+        }
+
+        .section-title {
+            font-size: 1.5rem;
+            color: #333;
+            margin-bottom: 20px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        .form-group label {
+            display: block;
+            font-weight: 600;
+            color: #555;
+            margin-bottom: 8px;
+            font-size: 0.95rem;
+        }
+
+        .form-group label .required {
+            color: #e74c3c;
+        }
+
+        .form-group input {
+            width: 100%;
+            padding: 12px 15px;
+            border: 2px solid #e0e0e0;
+            border-radius: 10px;
+            font-size: 1rem;
+            transition: all 0.3s;
+        }
+
+        .form-group input:focus {
+            outline: none;
+            border-color: #667eea;
+            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+        }
+
+        .form-group .hint {
+            font-size: 0.85rem;
+            color: #888;
+            margin-top: 5px;
+        }
+
+        .btn {
+            width: 100%;
+            padding: 15px;
+            font-size: 1.1rem;
+            font-weight: 600;
+            border: none;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: all 0.3s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 20px rgba(102, 126, 234, 0.4);
+        }
+
+        .btn-success {
+            background: #27ae60;
+            color: white;
+            margin-top: 10px;
+        }
+
+        .btn-success:hover {
+            background: #229954;
+        }
+
+        .btn-danger {
+            background: #e74c3c;
+            color: white;
+            padding: 8px 15px;
+            font-size: 0.9rem;
+        }
+
+        .btn-danger:hover {
+            background: #c0392b;
+        }
+
+        .product-preview {
+            max-width: 350px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+            overflow: hidden;
+            border: 2px solid #f0f0f0;
+        }
+
+        .product-image-container {
+            padding: 30px;
+            background: #f9f9f9;
+            text-align: center;
+            min-height: 300px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .product-image-container img {
+            max-width: 100%;
+            max-height: 250px;
+            object-fit: contain;
+        }
+
+        .product-image-container .placeholder {
+            color: #ccc;
+            font-size: 3rem;
+        }
+
+        .product-info {
+            padding: 20px;
+        }
+
+        .product-name {
+            font-size: 1.1rem;
+            color: #333;
+            margin-bottom: 10px;
+            font-weight: 600;
+        }
+
+        .product-rating {
+            display: inline-block;
+            background: #27ae60;
+            color: white;
+            padding: 5px 10px;
+            border-radius: 5px;
+            font-size: 0.9rem;
+            margin-bottom: 15px;
+        }
+
+        .product-price {
+            font-size: 1.8rem;
+            font-weight: bold;
+            color: #333;
+            margin-bottom: 15px;
+        }
+
+        .buy-button {
+            display: block;
+            width: 100%;
+            background: #ff9f00;
+            color: white;
+            text-align: center;
+            padding: 14px;
+            border-radius: 8px;
+            text-decoration: none;
+            font-weight: 600;
+            transition: all 0.3s;
+        }
+
+        .buy-button:hover {
+            background: #ff8c00;
+            transform: translateY(-2px);
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 40px;
+            color: #888;
+        }
+
+        .products-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+            gap: 25px;
+            margin-top: 30px;
+        }
+
+        .product-card-item {
+            background: white;
+            border-radius: 15px;
+            padding: 20px;
+            box-shadow: 0 5px 20px rgba(0,0,0,0.1);
+            transition: all 0.3s;
+        }
+
+        .product-card-item:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+        }
+
+        .card-actions {
+            display: flex;
+            gap: 10px;
+            margin-top: 15px;
+        }
+
+        .instructions {
+            background: white;
+            border-radius: 20px;
+            padding: 30px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.2);
+            margin-bottom: 30px;
+        }
+
+        .instructions h3 {
+            color: #667eea;
+            margin-bottom: 15px;
+        }
+
+        .instructions ol {
+            padding-left: 20px;
+        }
+
+        .instructions li {
+            margin-bottom: 10px;
+            color: #555;
+            line-height: 1.6;
+        }
+
+        .alert {
+            padding: 15px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+            display: none;
+        }
+
+        .alert.show {
+            display: block;
+        }
+
+        .alert-success {
+            background: #d4edda;
+            color: #155724;
+            border: 1px solid #c3e6cb;
+        }
+
+        .alert-error {
+            background: #f8d7da;
+            color: #721c24;
+            border: 1px solid #f5c6cb;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🛒 Product Card Generator</h1>
+            <p>Create beautiful affiliate product cards in seconds</p>
+        </div>
+
+        <div class="instructions">
+            <h3>📋 How to Use:</h3>
+            <ol>
+                <li><strong>Product URL:</strong> Paste your affiliate link (EarnKaro, Amazon, Flipkart, etc.)</li>
+                <li><strong>Image URL:</strong> Right-click on product image → "Copy image address" → Paste here</li>
+                <li><strong>Product Details:</strong> Add product name, price, and rating</li>
+                <li><strong>Generate:</strong> Click "Add Product" to create the card</li>
+                <li><strong>Copy Code:</strong> Click "Copy HTML" to get the code for your website</li>
+            </ol>
+        </div>
+
+        <div id="alert" class="alert"></div>
+
+        <div class="main-content">
+            <div class="form-section">
+                <h2 class="section-title">📝 Product Details</h2>
+                
+                <div class="form-group">
+                    <label>Product URL <span class="required">*</span></label>
+                    <input type="url" id="productUrl" placeholder="https://www.flipkart.com/product/...">
+                    <div class="hint">Your affiliate or product link where users will be redirected</div>
+                </div>
+
+                <div class="form-group">
+                    <label>Image URL <span class="required">*</span></label>
+                    <input type="url" id="imageUrl" placeholder="https://rukminim2.flixcart.com/image/...">
+                    <div class="hint">Right-click on product image → Copy image address</div>
+                </div>
+
+                <div class="form-group">
+                    <label>Product Name <span class="required">*</span></label>
+                    <input type="text" id="productName" placeholder="Apple iPhone 15 (Black, 256 GB)">
+                </div>
+
+                <div class="form-group">
+                    <label>Price <span class="required">*</span></label>
+                    <input type="text" id="price" placeholder="₹69,900">
+                </div>
+
+                <div class="form-group">
+                    <label>Rating</label>
+                    <input type="text" id="rating" value="4.5" placeholder="4.5">
+                </div>
+
+                <button class="btn btn-primary" onclick="addProduct()">
+                    ➕ Add Product
+                </button>
+            </div>
+
+            <div class="preview-section">
+                <h2 class="section-title">👁️ Live Preview</h2>
+                <div id="previewContainer">
+                    <div class="empty-state">
+                        <div style="font-size: 4rem; margin-bottom: 20px;">📦</div>
+                        <p>Fill the form to see preview</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div id="productsSection" style="display: none;">
+            <div class="form-section">
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
+                    <h2 class="section-title">💾 Saved Products (<span id="productCount">0</span>)</h2>
+                    <button class="btn btn-success" onclick="copyAllProducts()" style="width: auto; padding: 10px 20px;">
+                        📋 Copy All HTML
+                    </button>
+                </div>
+                <div id="productsGrid" class="products-grid"></div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let products = [];
+
+        // Update preview on input
+        document.querySelectorAll('input').forEach(input => {
+            input.addEventListener('input', updatePreview);
+        });
+
+        function updatePreview() {
+            const productUrl = document.getElementById('productUrl').value;
+            const imageUrl = document.getElementById('imageUrl').value;
+            const productName = document.getElementById('productName').value;
+            const price = document.getElementById('price').value;
+            const rating = document.getElementById('rating').value;
+
+            const previewContainer = document.getElementById('previewContainer');
+
+            if (!imageUrl && !productName && !price) {
+                previewContainer.innerHTML = `
+                    <div class="empty-state">
+                        <div style="font-size: 4rem; margin-bottom: 20px;">📦</div>
+                        <p>Fill the form to see preview</p>
+                    </div>
+                `;
+                return;
+            }
+
+            previewContainer.innerHTML = `
+                <div class="product-preview">
+                    <div class="product-image-container">
+                        ${imageUrl ? `<img src="${imageUrl}" alt="${productName}" onerror="this.outerHTML='<div class=placeholder>🖼️</div>'">` : '<div class="placeholder">🖼️</div>'}
+                    </div>
+                    <div class="product-info">
+                        <div class="product-name">${productName || 'Product Name'}</div>
+                        ${rating ? `<span class="product-rating">⭐ ${rating}</span>` : ''}
+                        <div class="product-price">₹${price || '₹0'}</div> 
+                        <a href="${productUrl || '#'}" class="buy-button" target="_blank" onclick="return ${!!productUrl}">
+                            🛒 Buy Now
+                        </a>
+                    </div>
+                </div>
+            `;
+        }
+
+        function showAlert(message, type = 'success') {
+            const alert = document.getElementById('alert');
+            alert.className = `alert alert-${type} show`;
+            alert.textContent = message;
+            setTimeout(() => {
+                alert.classList.remove('show');
+            }, 3000);
+        }
+
+        function addProduct() {
+            const productUrl = document.getElementById('productUrl').value.trim();
+            const imageUrl = document.getElementById('imageUrl').value.trim();
+            const productName = document.getElementById('productName').value.trim();
+            const price = document.getElementById('price').value.trim();
+            const rating = document.getElementById('rating').value.trim() || '4.5';
+
+            if (!productUrl || !imageUrl || !productName || !price) {
+                showAlert('Please fill all required fields!', 'error');
+                return;
+            }
+
+            const product = {
+                id: Date.now(),
+                productUrl,
+                imageUrl,
+                productName,
+                price,
+                rating
+            };
+
+            products.push(product);
+            renderProducts();
+            clearForm();
+            showAlert('Product added successfully! 🎉', 'success');
+        }
+
+        function clearForm() {
+            document.getElementById('productUrl').value = '';
+            document.getElementById('imageUrl').value = '';
+            document.getElementById('productName').value = '';
+            document.getElementById('price').value = '';
+            document.getElementById('rating').value = '4.5';
+            updatePreview();
+        }
+
+        function removeProduct(id) {
+            if (confirm('Are you sure you want to remove this product?')) {
+                products = products.filter(p => p.id !== id);
+                renderProducts();
+                showAlert('Product removed!', 'success');
+            }
+        }
+
+        function generateCardHTML(product) {
+            return `<div class="product-card" style="max-width: 350px; background: white; border-radius: 12px; box-shadow: 0 2px 8px rgba(0,0,0,0.1); overflow: hidden; font-family: Arial, sans-serif;">
+  <div style="padding: 30px; text-align: center; background: #f9f9f9;">
+    <img src="${product.imageUrl}" alt="${product.productName}" style="width: 100%; max-width: 250px; height: auto; object-fit: contain;">
+  </div>
+  <div style="padding: 20px;">
+    <h3 style="font-size: 18px; color: #212121; margin: 0 0 10px 0; font-weight: 500;">${product.productName}</h3>
+    <div style="display: inline-block; background: #388e3c; color: white; padding: 4px 8px; border-radius: 4px; font-size: 13px; font-weight: 600; margin-bottom: 15px;">★ ${product.rating}</div>
+    <div style="font-size: 28px; color: #212121; font-weight: 500; margin-bottom: 15px;">₹${product.price}</div>
+    <a href="${product.productUrl}" target="_blank" style="display: block; width: 100%; background: #ff9f00; color: white; text-align: center; padding: 14px; border-radius: 6px; text-decoration: none; font-size: 16px; font-weight: 600; box-sizing: border-box;">🛒 Buy Now</a>
+  </div>
+</div>`;
+        }
+
+        function copyCardHTML(product) {
+            const html = generateCardHTML(product);
+            navigator.clipboard.writeText(html).then(() => {
+                showAlert('HTML copied to clipboard! 📋', 'success');
+            });
+        }
+
+        function copyAllProducts() {
+            if (products.length === 0) {
+                showAlert('No products to copy!', 'error');
+                return;
+            }
+            const allHTML = products.map(p => generateCardHTML(p)).join('\n\n');
+            navigator.clipboard.writeText(allHTML).then(() => {
+                showAlert(`Copied ${products.length} product cards! 📋`, 'success');
+            });
+        }
+
+        function renderProducts() {
+            const productsSection = document.getElementById('productsSection');
+            const productsGrid = document.getElementById('productsGrid');
+            const productCount = document.getElementById('productCount');
+
+            if (products.length === 0) {
+                productsSection.style.display = 'none';
+                return;
+            }
+
+            productsSection.style.display = 'block';
+            productCount.textContent = products.length;
+
+            productsGrid.innerHTML = products.map(product => `
+                <div class="product-card-item">
+                    <div class="product-image-container" style="min-height: 200px;">
+                        <img src="${product.imageUrl}" alt="${product.productName}" 
+                             onerror="this.outerHTML='<div class=placeholder>🖼️</div>'"
+                             style="max-width: 100%; max-height: 180px; object-fit: contain;">
+                    </div>
+                    <div style="margin-top: 15px;">
+                        <div style="font-weight: 600; margin-bottom: 8px;">${product.productName}</div>
+                        <div style="color: #888; margin-bottom: 5px;">⭐ ${product.rating}</div>
+                        <div style="font-size: 1.3rem; font-weight: bold; margin-bottom: 10px;">${product.price}</div>
+                        <div class="card-actions">
+                            <button class="btn btn-success" onclick="copyCardHTML(products.find(p => p.id === ${product.id}))" 
+                                    style="width: auto; padding: 10px; font-size: 0.9rem;">
+                                📋 Copy HTML
+                            </button>
+                            <a href="${product.productUrl}" target="_blank" class="btn btn-primary" 
+                               style="width: auto; padding: 10px; font-size: 0.9rem; text-decoration: none;">
+                                🔗 Test Link
+                            </a>
+                            <button class="btn btn-danger" onclick="removeProduct(${product.id})">
+                                🗑️
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        // Initialize
+        updatePreview();
+    </script>
+</body>
+</html>
