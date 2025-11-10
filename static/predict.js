@@ -9,15 +9,7 @@ const discountedPrice = document.getElementById('discountedPrice');
 const savingsAmount = document.getElementById('savingsAmount');
 const recommendationsList = document.getElementById('recommendationsList');
 const modelName = document.getElementById('modelName');
-const predictBtn = document.getElementById('predictBtn');
-
-// Get DOM elements for product search
-const searchForm = document.getElementById('searchForm');
-const searchResultsSection = document.getElementById('searchResultsSection');
-const bestDealContent = document.getElementById('bestDealContent');
-const platformStatsContent = document.getElementById('platformStatsContent');
-const productGrid = document.getElementById('productGrid');
-const searchBtn = document.getElementById('searchBtn');
+const predictBtn = document.getElementById('predictBtn'); 
 
 // Create error message element on page load
 let errorDiv = document.createElement('div');
@@ -29,8 +21,6 @@ form.parentNode.insertBefore(errorDiv, form.nextSibling);
 function showError(message) {
   errorDiv.textContent = '❌ ' + message;
   errorDiv.style.display = 'block';
-  
-  // Auto-hide after 8 seconds
   setTimeout(() => {
     errorDiv.style.display = 'none';
   }, 8000);
@@ -43,10 +33,9 @@ function hideError() {
 
 // Smooth scroll to results
 function scrollToResults() {
-  const offset = 80; // Account for fixed navbar
+  const offset = 80;
   const elementPosition = resultsSection.getBoundingClientRect().top;
   const offsetPosition = elementPosition + window.pageYOffset - offset;
-
   window.scrollTo({
     top: offsetPosition,
     behavior: 'smooth'
@@ -56,11 +45,7 @@ function scrollToResults() {
 // Form submission
 form.addEventListener('submit', async (e) => {
   e.preventDefault();
-  
-  // Hide any previous errors
   hideError();
-
-  // Disable button and show loading
   predictBtn.disabled = true;
   predictBtn.innerHTML = '<span class="spinner"></span> <span>Analyzing...</span>';
 
@@ -84,7 +69,6 @@ form.addEventListener('submit', async (e) => {
 
     console.log('📡 Response status:', response.status);
 
-    // Check if response is ok
     if (!response.ok) {
       const errorText = await response.text();
       console.error('❌ Server error:', errorText);
@@ -95,25 +79,15 @@ form.addEventListener('submit', async (e) => {
     console.log('✅ Response data:', data);
 
     if (data.success) {
-      // Show results section first
       resultsSection.style.display = 'block';
-      
-      // Update discount
       discountValue.textContent = data.predicted_discount + '%';
-      
-      // Update platform
       platformBadge.textContent = data.best_platform;
       confidenceValue.textContent = data.platform_confidence + '%';
-      
-      // Update prices
       originalPrice.textContent = data.estimated_price.toFixed(2);
       discountedPrice.textContent = data.discounted_price.toFixed(2);
       savingsAmount.textContent = data.savings.toFixed(2);
-      
-      // Update model name
       modelName.textContent = data.model_used || 'ML Model';
       
-      // Update recommendations
       recommendationsList.innerHTML = '';
       if (data.recommendations && data.recommendations.length > 0) {
         data.recommendations.forEach(item => {
@@ -123,22 +97,19 @@ form.addEventListener('submit', async (e) => {
         });
       }
       
-      // Scroll to results after a delay
+      console.log('🎯 Calling fetchSmartRecommendations');
+      fetchSmartRecommendations(data.best_platform, formData.category, formData.budget);
+      
       setTimeout(() => {
         scrollToResults();
       }, 400);
-      
     } else {
-      // Show error from API
       showError(data.error || 'Prediction failed. Please try again.');
     }
     
   } catch (err) {
     console.error('❌ Fetch error:', err);
-    
-    // User-friendly error messages
     let errorMessage = '';
-    
     if (err.message.includes('Failed to fetch') || err.message.includes('NetworkError')) {
       errorMessage = 'Cannot connect to server. Please ensure Flask is running on http://localhost:5000';
     } else if (err.message.includes('500')) {
@@ -148,183 +119,197 @@ form.addEventListener('submit', async (e) => {
     } else {
       errorMessage = 'An error occurred: ' + err.message;
     }
-    
     showError(errorMessage);
-    
   } finally {
-    // Re-enable button
     predictBtn.disabled = false;
     predictBtn.innerHTML = '<i class="fas fa-chart-line"></i> <span>Predict Discount</span>';
   }
 });
 
-// Product search form submission
-searchForm.addEventListener('submit', async (e) => {
-  e.preventDefault();
+// SMART RECOMMENDATIONS
+async function fetchSmartRecommendations(platform, category, budget) {
+  console.log('\n🎯 FETCHING RECOMMENDATIONS');
+  console.log('Platform:', platform);
+  console.log('Category:', category);
+  console.log('Budget: ₹' + budget.toLocaleString());
   
-  // Hide any previous errors
-  hideError();
-
-  // Disable button and show loading
-  searchBtn.disabled = true;
-  searchBtn.innerHTML = '<span class="spinner"></span> <span>Searching...</span>';
-
-  const formData = {
-    product_name: document.getElementById('productName').value,
-    max_price: document.getElementById('maxPrice').value || null,
-    sort_by: document.getElementById('sortBy').value
-  };
-
+  const smartRecommendations = document.getElementById('smartRecommendations');
+  const recommendationsGrid = document.getElementById('recommendationsGrid');
+  const recPlatform = document.getElementById('recPlatform');
+  
+  // Show section
+  smartRecommendations.style.display = 'block';
+  recPlatform.textContent = platform;
+  
+  // Show loading state
+  recommendationsGrid.innerHTML = `
+    <div style="grid-column: 1 / -1; text-align: center; padding: 2rem;">
+      <i class="fas fa-spinner fa-spin" style="font-size: 2rem; color: var(--accent-purple);"></i>
+      <p style="color: var(--text-secondary); margin-top: 1rem;">Loading AI recommendations...</p>
+    </div>
+  `;
+  
   try {
-    const response = await fetch('/api/search', {
+    const response = await fetch('/api/recommendations', {
       method: 'POST',
       headers: { 
         'Content-Type': 'application/json',
         'Accept': 'application/json'
       },
-      body: JSON.stringify(formData)
+      body: JSON.stringify({
+        platform: platform,
+        category: category,
+        budget: budget
+      })
     });
-
+    
+    console.log('📡 Response status:', response.status);
+    
     if (!response.ok) {
-      const errorText = await response.text();
-      throw new Error(`Server returned ${response.status}: ${errorText}`);
+      throw new Error(`HTTP ${response.status}: ${response.statusText}`);
     }
-
+    
     const data = await response.json();
-
-    if (data.success) {
-      // Show results section
-      searchResultsSection.style.display = 'block';
-      
-      // Update best deal card
-      if (data.best_deal) {
-        bestDealContent.innerHTML = `
-          <div class="price-item">
-            <span class="price-label">${data.best_deal.platform}</span>
-            <span class="price-value">₹${data.best_deal.sale_price.toFixed(2)}</span>
-          </div>
-          <div class="price-item">
-            <span class="price-label">Discount</span>
-            <span class="price-value">${data.best_deal.discount.toFixed(1)}%</span>
-          </div>
-          <a href="${data.best_deal.product_link}" target="_blank" class="btn-search" style="margin-top: 1rem; width: 100%; justify-content: center;">
-            <i class="fas fa-external-link-alt"></i>
-            <span>View Deal</span>
-          </a>
-        `;
-      } else {
-        bestDealContent.innerHTML = '<p style="color: var(--text-secondary);">No deals found</p>';
-      }
-
-      // Update platform stats
-      if (data.best_platform) {
-        platformStatsContent.innerHTML = `
-          <div class="price-item">
-            <span class="price-label">Best Platform</span>
-            <span class="price-value" style="color: var(--accent-green); font-weight: bold;">${data.best_platform}</span>
-          </div>
-          ${data.platform_stats && data.platform_stats[data.best_platform] ? `
-            <div class="price-item" style="margin-top: 0.5rem;">
-              <span class="price-label">Avg Discount</span>
-              <span class="price-value">${data.platform_stats[data.best_platform].avg_discount.toFixed(1)}%</span>
-            </div>
-          ` : ''}
-        `;
-      } else {
-        platformStatsContent.innerHTML = '<p style="color: var(--text-secondary);">No platform statistics available</p>';
-      }
-
-      // Update single product - SHOW ONLY BEST DEAL
-      if (data.products && data.products.length > 0) {
-        const bestProduct = data.products[0]; // Get only the best product
-        
-        productGrid.innerHTML = `
-          <div class="best-deal-showcase">
-            <h3 style="text-align: center; color: var(--accent-green); font-size: 1.5rem; margin-bottom: 1.5rem;">
-              <i class="fas fa-trophy"></i> Best Product Match
-            </h3>
-            
-            <div class="product-name-highlight">
-              ${bestProduct.name}
-            </div>
-            
-            <div class="price-showcase">
-              <div style="text-align: center;">
-                <div class="price-label" style="color: var(--text-secondary); font-size: 0.9rem;">Original Price</div>
-                <div class="price-original" style="font-size: 1.3rem; text-decoration: line-through; color: var(--text-secondary);">₹${bestProduct.mrp.toFixed(2)}</div>
-              </div>
-              
-              <div style="text-align: center;">
-                <div class="price-label" style="color: var(--text-secondary); font-size: 0.9rem;">Sale Price</div>
-                <div class="price-sale" style="font-size: 2rem; font-weight: bold; color: var(--accent-green);">₹${bestProduct.sale_price.toFixed(2)}</div>
-              </div>
-              
-              ${bestProduct.discount > 0 ? `
-                <div class="discount-badge" style="padding: 12px 30px; font-size: 1.4rem;">
-                  ${bestProduct.discount.toFixed(1)}% OFF
-                </div>
-              ` : ''}
-            </div>
-            
-            <div class="platform-info" style="text-align: center; margin: 1.5rem 0;">
-              <span class="platform-badge platform-${bestProduct.platform.toLowerCase()}" style="font-size: 1.2rem; padding: 10px 30px;">
-                ${bestProduct.platform}
-              </span>
-            </div>
-            
-            <div style="text-align: center; color: var(--text-secondary); margin: 1rem 0;">
-              <i class="fas fa-star" style="color: #ffa500;"></i>
-              <span style="font-size: 1.1rem; margin-left: 0.5rem;">${bestProduct.rating.toFixed(1)} Rating</span>
-            </div>
-            
-            ${bestProduct.savings > 0 ? `
-              <div style="text-align: center; margin: 1rem 0;">
-                <span style="color: var(--accent-green); font-size: 1.2rem; font-weight: bold;">
-                  <i class="fas fa-piggy-bank"></i> You Save: ₹${bestProduct.savings.toFixed(2)}
-                </span>
-              </div>
-            ` : ''}
-            
-            <a href="${bestProduct.product_link}" target="_blank" class="btn-buy-now">
-              <i class="fas fa-shopping-cart"></i> Buy Now on ${bestProduct.platform}
-            </a>
-          </div>
-        `;
-      } else {
-        productGrid.innerHTML = '<p style="text-align: center; color: var(--text-secondary); font-size: 1.1rem; padding: 2rem;">No products found. Try adjusting your search criteria.</p>';
-      }
-
-      // Scroll to results after a delay
-      setTimeout(() => {
-        searchResultsSection.scrollIntoView({ behavior: 'smooth', block: 'start' });
-      }, 400);
-      
+    console.log('📦 Received data:', data);
+    console.log('📊 Products count:', data.products ? data.products.length : 0);
+    
+    if (data.success && data.products && data.products.length > 0) {
+      console.log('✅ Displaying products...');
+      displayRecommendations(data.products, budget);
     } else {
-      // Show error from API
-      showError(data.error || 'Search failed. Please try again.');
+      console.log('⚠️ No products found');
+      recommendationsGrid.innerHTML = `
+        <div style="grid-column: 1 / -1; text-align: center; padding: 3rem;">
+          <i class="fas fa-box-open" style="font-size: 3rem; color: var(--accent-purple); opacity: 0.5; margin-bottom: 1rem;"></i>
+          <p style="color: var(--text-secondary); font-size: 1.1rem;">
+            No products found in this category within your budget.
+          </p>
+        </div>
+      `;
     }
     
-  } catch (err) {
-    console.error('❌ Search error:', err);
-    
-    // User-friendly error messages
-    let errorMessage = '';
-    
-    if (err.message.includes('Failed to fetch') || err.message.includes('NetworkError')) {
-      errorMessage = 'Cannot connect to server. Please check your internet connection.';
-    } else if (err.message.includes('500')) {
-      errorMessage = 'Server error occurred. Please try again later.';
-    } else if (err.message.includes('400')) {
-      errorMessage = 'Invalid search request. Please check your input.';
-    } else {
-      errorMessage = 'An error occurred: ' + err.message;
-    }
-    
-    showError(errorMessage);
-    
-  } finally {
-    // Re-enable button
-    searchBtn.disabled = false;
-    searchBtn.innerHTML = '<i class="fas fa-search-dollar"></i> <span>Search Products</span>';
+  } catch (error) {
+    console.error('❌ Error:', error);
+    recommendationsGrid.innerHTML = `
+      <div style="grid-column: 1 / -1; text-align: center; padding: 3rem;">
+        <i class="fas fa-exclamation-triangle" style="font-size: 3rem; color: var(--accent-red); margin-bottom: 1rem;"></i>
+        <p style="color: var(--text-secondary);">Error: ${error.message}</p>
+      </div>
+    `;
   }
-});
+}
+
+function displayRecommendations(products, userBudget) {
+  const recommendationsGrid = document.getElementById('recommendationsGrid');
+  
+  console.log('🖥️ DISPLAY FUNCTION CALLED');
+  console.log('Products received:', products);
+  console.log('Number of products:', products ? products.length : 0);
+  
+  if (!products || products.length === 0) {
+    recommendationsGrid.innerHTML = `
+      <div style="grid-column: 1 / -1; text-align: center; padding: 2rem;">
+        <p style="color: var(--text-secondary);">No products available.</p>
+      </div>
+    `;
+    return;
+  }
+  
+  // Create header
+  let html = `
+    <div style="grid-column: 1 / -1; text-align: center; margin-bottom: 1.5rem; padding: 15px; background: linear-gradient(135deg, rgba(102, 126, 234, 0.1) 0%, rgba(118, 75, 162, 0.1) 100%); border-radius: 10px;">
+      <p style="font-size: 1.3rem; font-weight: bold; color: var(--accent-green); margin: 0;">
+        🤖 AI Found ${products.length} Perfect ${products[0].category || 'Products'} For You!
+      </p>
+    </div>
+  `;
+  
+  // Create product cards
+  products.forEach((product, index) => {
+    const name = product.product_name || 'Unknown Product';
+    const originalPrice = parseFloat(product.price) || 0;
+    const discPrice = parseFloat(product.discounted_price) || originalPrice;
+    const percent = parseFloat(product.discount_percent) || 0;
+    const rating = parseFloat(product.rating) || 4.0;
+    const stock = parseInt(product.stock) || 0;
+    
+    // Color based on discount
+    let borderColor = '#667eea';
+    if (percent > 30) borderColor = '#10b981';
+    else if (percent > 20) borderColor = '#f59e0b';
+    
+    html += `
+      <div style="
+        grid-column: 1 / -1;
+        padding: 20px; 
+        margin-bottom: 15px; 
+        background: var(--bg-dark); 
+        border-left: 4px solid ${borderColor}; 
+        border-radius: 12px;
+        box-shadow: 0 2px 8px rgba(0,0,0,0.3);
+        transition: transform 0.2s;
+      " onmouseover="this.style.transform='translateX(5px)'" onmouseout="this.style.transform='translateX(0)'">
+        
+        <div style="display: flex; justify-content: space-between; align-items: start; margin-bottom: 10px; flex-wrap: wrap; gap: 10px;">
+          <strong style="font-size: 1.15rem; color: var(--text-primary); flex: 1; min-width: 200px;">
+            ${index + 1}. ${name}
+          </strong>
+          <span style="color: #ffa500; font-size: 1rem; white-space: nowrap;">
+            ★ ${rating.toFixed(1)}
+          </span>
+        </div>
+        
+        ${stock < 50 ? `
+          <div style="color: #ef4444; font-size: 0.85rem; margin-bottom: 8px; font-weight: 500;">
+            ⚠️ Only ${stock} left in stock - Hurry!
+          </div>
+        ` : ''}
+        
+        <div style="display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-top: 10px;">
+          ${percent > 0 ? `
+            <span style="color: var(--text-secondary); font-size: 0.95rem; text-decoration: line-through;">
+              ₹${originalPrice.toLocaleString('en-IN', {minimumFractionDigits: 2, maximumFractionDigits: 2})}
+            </span>
+          ` : ''}
+          
+          <span style="color: var(--accent-green); font-weight: bold; font-size: 1.4rem;">
+            ₹${discPrice.toLocaleString('en-IN', {minimumFractionDigits: 2, maximumFractionDigits: 2})}
+          </span>
+          
+          ${percent > 0 ? `
+            <span style="
+              background: linear-gradient(135deg, #11998e 0%, #38ef7d 100%); 
+              padding: 6px 14px; 
+              border-radius: 20px; 
+              color: white; 
+              font-size: 0.9rem;
+              font-weight: bold;
+              box-shadow: 0 2px 8px rgba(56, 239, 125, 0.3);
+            ">
+              ${percent.toFixed(0)}% OFF
+            </span>
+          ` : ''}
+        </div>
+        
+        ${percent > 0 ? `
+          <div style="margin-top: 10px; color: var(--accent-green); font-size: 0.95rem; font-weight: 500;">
+            💰 You save: ₹${(originalPrice - discPrice).toLocaleString('en-IN', {minimumFractionDigits: 2, maximumFractionDigits: 2})}
+          </div>
+        ` : ''}
+        
+        ${discPrice <= userBudget ? `
+          <div style="margin-top: 8px; color: #10b981; font-size: 0.85rem;">
+            ✓ Within your budget
+          </div>
+        ` : `
+          <div style="margin-top: 8px; color: #f59e0b; font-size: 0.85rem;">
+            ⚠️ Slightly over budget by ₹${(discPrice - userBudget).toLocaleString('en-IN', {maximumFractionDigits: 0})}
+          </div>
+        `}
+      </div>
+    `;
+  });
+  
+  recommendationsGrid.innerHTML = html;
+  console.log('✅ Display complete!');
+}

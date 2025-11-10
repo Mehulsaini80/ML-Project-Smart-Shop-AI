@@ -3,45 +3,102 @@ from flask_cors import CORS
 import mysql.connector
 import pickle
 import numpy as np
-import os 
 from werkzeug.security import generate_password_hash, check_password_hash
-from typing import Dict, List, Optional
 
 app = Flask(__name__)
 app.secret_key = 'App_login_data'  
 CORS(app, supports_credentials=True, origins=['http://localhost:5000'])       
-# Add these lines:
+
 app.config['SESSION_COOKIE_SAMESITE'] = 'Lax'
 app.config['SESSION_COOKIE_SECURE'] = False 
 app.config['PERMANENT_SESSION_LIFETIME'] = 3600
 
-print("\nLoading ML models...") 
+
+print("\n" + "="*70)
+print("Loading ML models and data...")
+print("="*70)
+
 try:
-    with open('label_encoders.pkl', 'rb') as f: 
-        label_encoders = pickle.load(f) 
-        
-    with open('platform_model.pkl', 'rb') as f:
-        platform_model = pickle.load(f)
-        
-    with open('platform_scaler.pkl', 'rb') as f:
-        platform_scaler = pickle.load(f)
-        
+    
     with open('discount_model.pkl', 'rb') as f:
         discount_model = pickle.load(f)
-        
     with open('discount_scaler.pkl', 'rb') as f:
         discount_scaler = pickle.load(f)
-        
+    with open('discount_features.pkl', 'rb') as f:
+        discount_features = pickle.load(f)
+    print("✅ Discount model loaded")
+    
+    
+    with open('platform_model.pkl', 'rb') as f:
+        platform_model = pickle.load(f)
+    with open('platform_scaler.pkl', 'rb') as f:
+        platform_scaler = pickle.load(f)
+    with open('platform_features.pkl', 'rb') as f:
+        platform_features = pickle.load(f)
+    print("✅ Platform model loaded")
+    
+    with open('label_encoders.pkl', 'rb') as f:
+        label_encoders = pickle.load(f)
+    print("✅ Label encoders loaded")
+    
     with open('model_metadata.pkl', 'rb') as f:
         model_metadata = pickle.load(f)
+    print("✅ Model metadata loaded")
+    
+    try:
+        with open('category_platform_stats.pkl', 'rb') as f:
+            category_platform_stats = pickle.load(f)
+        print("✅ Category-platform statistics loaded")
+    except FileNotFoundError:
+        print("⚠️ Warning: category_platform_stats.pkl not found. Run model_training.py again.")
+        category_platform_stats = None
+    
+    try:
+        with open('categories_platforms.pkl', 'rb') as f:
+            categories_platforms = pickle.load(f)
+        print("✅ Categories and platforms reference loaded")
+    except FileNotFoundError:
+        print("⚠️ Warning: categories_platforms.pkl not found. Run model_training.py again.")
+        categories_platforms = None
     
     models_loaded = True
-    print("✅ ML models loaded successfully!")
+    print("="*70)
+    print("✅ ALL MODELS LOADED SUCCESSFULLY!")
+    print("="*70 + "\n")
+    
+except FileNotFoundError as e:
+    models_loaded = False
+    model_metadata = None
+    category_platform_stats = None
+    categories_platforms = None
+    print(f"❌ Error: Missing file - {e}")
+    print("⚠️ Please run model_training.py first to train and save all models!")
+    print("="*70 + "\n")
+    
 except Exception as e:
     models_loaded = False
     model_metadata = None
-    print(f"❌ Error loading ML models: {e}")
-    print("⚠️ Please run model_training.py first to train and save the models.")
+    category_platform_stats = None
+    categories_platforms = None
+    print(f"❌ Error loading models: {e}")
+    print("⚠️ Please check your .pkl files and run model_training.py again!")
+    print("="*70 + "\n") 
+    
+try:
+    with open('item_similarity_matrix.pkl', 'rb') as f:
+        item_similarity_matrix = pickle.load(f)
+    with open('category_recommendations.pkl', 'rb') as f:
+        category_recommendations = pickle.load(f)
+    with open('product_metadata.pkl', 'rb') as f:
+        product_metadata = pickle.load(f)
+    print("✅ Recommendation system loaded")
+    recommendations_loaded = True
+except FileNotFoundError:
+    print("⚠️ Recommendation models not found. Run recommendation_model_training.py")
+    item_similarity_matrix = None
+    category_recommendations = None
+    product_metadata = None
+    recommendations_loaded = False
 
 DB_CONFIG = {
     'host': 'localhost',
@@ -63,6 +120,97 @@ def get_db_connection():
     except mysql.connector.Error as err:
         print(f"❌ Database connection failed: {err}")
         raise 
+
+
+# ============================================
+# HELPER FUNCTIONS FOR RECOMMENDATIONS
+# ============================================
+
+def validate_category_platform(category, platform=None):
+    """
+    Validate if category and optionally platform exist in our trained data
+    Returns: (is_valid, error_message)
+    """
+    if not categories_platforms:
+        return True, None  # Skip validation if data not loaded
+    
+    available_categories = categories_platforms.get('categories', [])
+    available_platforms = categories_platforms.get('platforms', [])
+    
+    # Check category
+    if category not in available_categories:
+        return False, f"Category '{category}' not found in trained data. Available: {', '.join(available_categories)}"
+    
+    # Check platform if provided
+    if platform and platform not in available_platforms:
+        return False, f"Platform '{platform}' not found in trained data. Available: {', '.join(available_platforms)}"
+    
+    return True, None
+
+
+def get_category_platform_insights(category, platform, budget):
+    """
+    Get pre-computed statistics for a category-platform combination
+    Returns: dict with avg_discount, avg_price, product_count, etc.
+    """
+    if category_platform_stats is None:
+        return None
+    
+    # Filter stats for this category and platform
+    mask = (category_platform_stats['category'] == category) & \
+           (category_platform_stats['platform'] == platform)
+    
+    filtered = category_platform_stats[mask]
+    
+    if len(filtered) > 0:
+        stats = filtered.iloc[0]
+        return {
+            'avg_discount': float(stats['avg_discount']),
+            'avg_price': float(stats['avg_price']),
+            'product_count': int(stats['product_count']),
+            'avg_rating': float(stats['avg_rating']),
+            'price_range': {
+                'min': float(stats['price_min']),
+                'max': float(stats['price_max'])
+            },
+            'budget_match': stats['price_min'] <= budget <= stats['price_max']
+        }
+    
+    return None
+
+
+def find_alternative_recommendations(category, budget):
+    """
+    Find alternative category-platform combinations when primary search fails
+    Returns: list of suggestions
+    """
+    if category_platform_stats is None:
+        return []
+    
+    # Filter by category
+    category_stats = category_platform_stats[
+        category_platform_stats['category'] == category
+    ]
+    
+    if len(category_stats) == 0:
+        return []
+    
+    # Find platforms with products in budget range
+    suggestions = []
+    
+    for _, row in category_stats.iterrows():
+        if row['price_min'] <= budget <= row['price_max']:
+            suggestions.append({
+                'platform': row['platform'],
+                'avg_discount': round(row['avg_discount'], 1),
+                'product_count': int(row['product_count']),
+                'price_range': f"₹{row['price_min']:.0f} - ₹{row['price_max']:.0f}"
+            })
+    
+    # Sort by discount percentage (best first)
+    suggestions.sort(key=lambda x: x['avg_discount'], reverse=True)
+    
+    return suggestions[:3]  # Return top 3 alternatives
 
 
 @app.route('/admin/login')
@@ -463,11 +611,11 @@ def get_product_cards():
         conn = get_db_connection()
         cursor = conn.cursor(dictionary=True)
         cursor.execute("""
-            SELECT id, product_url, image_url, product_name, price, rating, created_at 
+            SELECT id, product_url, image_url, product_name, price, rating, discount, platform, category, created_at 
             FROM admin_product_cards 
             ORDER BY created_at DESC
-        """)
-        cards = cursor.fetchall()
+        """) 
+        cards = cursor.fetchall() 
         cursor.close()
         conn.close()
         
@@ -485,29 +633,32 @@ def add_product_card():
     
     try:
         data = request.json
-        product_url = data.get('product_url', '').strip()
+        product_url = data.get('product_url', '').strip() 
         image_url = data.get('image_url', '').strip()
         product_name = data.get('product_name', '').strip()
         price = data.get('price', '').strip()
         rating = data.get('rating', '4.5').strip()
-        
-        if not all([product_url, image_url, product_name, price]):
-            return jsonify({'success': False, 'error': 'All fields are required'}), 400
+        discount = data.get('discount', 0)
+        platform = data.get('platform', '').strip() 
+        category = data.get('category', '').strip()
+
+        if not all([product_url, image_url, product_name, price, platform, category]):
+            return jsonify({'success': False, 'error': 'All fields including platform and category are required'}), 400 
         
         conn = get_db_connection()
-        cursor = conn.cursor()
+        cursor = conn.cursor() 
         cursor.execute("""
-            INSERT INTO admin_product_cards 
-            (product_url, image_url, product_name, price, rating)
-            VALUES (%s, %s, %s, %s, %s)
-        """, (product_url, image_url, product_name, price, rating))
-        
+        INSERT INTO admin_product_cards 
+        (product_url, image_url, product_name, price, rating, discount, platform, category)
+        VALUES (%s, %s, %s, %s, %s, %s, %s, %s)
+    """, (product_url, image_url, product_name, price, rating, discount, platform, category)) 
+            
         conn.commit()
         new_id = cursor.lastrowid
         cursor.close()
         conn.close()
         
-        print(f"✅ Product card added with ID: {new_id}")
+        print(f"✅ Product card added with ID: {new_id}") 
         return jsonify({'success': True, 'card_id': new_id})
         
     except Exception as e:
@@ -625,10 +776,27 @@ def predict_page():
         cursor.close()
         conn.close()
         
-        return render_template('predict.html', categories=categories, platforms=platforms)
+        # NEW: Add category-platform statistics to template context
+        if category_platform_stats is not None:
+            # Get summary stats
+            total_combinations = len(category_platform_stats)
+            avg_discount_overall = category_platform_stats['avg_discount'].mean()
+        else:
+            total_combinations = 0
+            avg_discount_overall = 0
+        
+        return render_template('predict.html', 
+                             categories=categories, 
+                             platforms=platforms,
+                             total_combinations=total_combinations,
+                             avg_discount_overall=round(avg_discount_overall, 1))
     except Exception as e:
         print(f"Error loading categories/platforms: {e}")
-        return render_template('predict.html', categories=[], platforms=[])
+        return render_template('predict.html', 
+                             categories=[], 
+                             platforms=[],
+                             total_combinations=0,
+                             avg_discount_overall=0)  
     
 @app.route('/contact')
 def contact_page():
@@ -652,10 +820,10 @@ def get_public_product_cards():
         conn = get_db_connection()
         cursor = conn.cursor(dictionary=True)
         cursor.execute("""
-            SELECT id, product_url, image_url, product_name, price, rating, created_at 
+            SELECT id, product_url, image_url, product_name, price, rating, discount, platform, created_at 
             FROM admin_product_cards 
             ORDER BY created_at DESC
-        """)
+        """)  
         cards = cursor.fetchall()
         cursor.close()
         conn.close()
@@ -977,7 +1145,7 @@ def predict():
         }
         
         print(f"📤 Response: {response}")
-        print("="*50 + "\n")
+        print("="*50 + "\n") 
         
         # Save prediction to database
         try:
@@ -1035,7 +1203,213 @@ def generate_recommendations(discount, platform, category, budget):
     
     return recommendations
 
+@app.route('/api/recommendations', methods=['POST'])
+def get_recommendations():
+    if 'user_email' not in session:
+        return jsonify({'success': False, 'error': 'User not authenticated'}), 401
+    
+    try:
+        data = request.json
+        platform = data.get('platform', '').strip()
+        category = data.get('category', '').strip() 
+        budget = float(data.get('budget', 0))
+        
+        print(f"\n{'='*70}")
+        print(f"🎯 DEBUG RECOMMENDATION REQUEST")
+        print(f"Platform: '{platform}'")
+        print(f"Category: '{category}'")
+        print(f"Budget: ₹{budget:,.2f}")
+        
+        # Determine budget range key
+        if budget < 1000:
+            budget_key = 'under_1k'
+        elif budget < 5000:
+            budget_key = '1k_5k'
+        elif budget < 15000:
+            budget_key = '5k_15k'
+        elif budget < 30000:
+            budget_key = '15k_30k'
+        else:
+            budget_key = 'above_30k'
+        
+        print(f"Budget Key: '{budget_key}'")
+        
+        # Check if recommendation system loaded
+        print(f"\nRecommendations Loaded: {recommendations_loaded}")
+        
+        if recommendations_loaded and category_recommendations:
+            key = f"{category}_{platform}_{budget_key}"
+            print(f"\n🔍 Looking for key: '{key}'")
+            print(f"Available keys in category_recommendations: {len(category_recommendations)}")
+            
+            # Print first 10 keys to see format
+            print("\n📋 First 10 available keys:")
+            for i, k in enumerate(list(category_recommendations.keys())[:10]):
+                print(f"  {i+1}. '{k}'")
+            
+            # Check if key exists
+            if key in category_recommendations:
+                print(f"✅ KEY FOUND!")
+                product_ids = category_recommendations[key]
+                print(f"Product IDs: {product_ids}")
+                
+                # Get products from database
+                conn = get_db_connection()
+                cursor = conn.cursor(dictionary=True)
+                
+                placeholders = ','.join(['%s'] * len(product_ids))
+                query = f"""
+                    SELECT 
+                        product_name,
+                        platform,
+                        category,
+                        price,
+                        discount_percent,
+                        discounted_price,
+                        rating,
+                        stock
+                    FROM products
+                    WHERE product_id IN ({placeholders})
+                    AND discounted_price <= %s
+                    ORDER BY discount_percent DESC, rating DESC
+                    LIMIT 20
+                """
+                
+                cursor.execute(query, tuple(product_ids) + (budget * 1.2,))
+                products = cursor.fetchall()
+                cursor.close()
+                conn.close()
+                
+                print(f"✅ Found {len(products)} products from database")
+                
+                if products:
+                    return jsonify({
+                        'success': True,
+                        'products': products,
+                        'total_count': len(products),
+                        'recommendation_type': 'ML-based',
+                        'debug_key': key
+                    })
+                else:
+                    print("⚠️ No products matched budget filter")
+            else:
+                print(f"❌ KEY NOT FOUND!")
+                print(f"\n🔍 Searching for similar keys with category '{category}'...")
+                similar = [k for k in category_recommendations.keys() if category in k]
+                print(f"Found {len(similar)} keys with this category:")
+                for k in similar[:5]:
+                    print(f"  - '{k}'")
+        else:
+            print("❌ Recommendation system not loaded!")
+        
+        # Fallback to direct database query
+        print("\n⚠️ Using FALLBACK database query")
+        
+        conn = get_db_connection()
+        cursor = conn.cursor(dictionary=True)
+        
+        max_price = budget * 1.2
+        
+        if platform:
+            query = """
+                SELECT 
+                    product_name,
+                    platform,
+                    category,
+                    price,
+                    discount_percent,
+                    discounted_price,
+                    rating,
+                    stock
+                FROM products
+                WHERE category = %s
+                AND platform = %s
+                AND discounted_price <= %s
+                ORDER BY 
+                    discount_percent DESC,
+                    rating DESC
+                LIMIT 20
+            """
+            cursor.execute(query, (category, platform, max_price))
+        else:
+            query = """
+                SELECT 
+                    product_name,
+                    platform,
+                    category,
+                    price,
+                    discount_percent,
+                    discounted_price,
+                    rating,
+                    stock
+                FROM products
+                WHERE category = %s
+                AND discounted_price <= %s
+                ORDER BY 
+                    discount_percent DESC,
+                    rating DESC
+                LIMIT 20
+            """
+            cursor.execute(query, (category, max_price))
+        
+        products = cursor.fetchall()
+        cursor.close()
+        conn.close()
+        
+        print(f"✅ Fallback: Found {len(products)} products")
+        print(f"{'='*70}\n")
+        
+        return jsonify({
+            'success': True,
+            'products': products,
+            'total_count': len(products),
+            'recommendation_type': 'database-fallback',
+            'debug_info': { 
+                'searched_key': f"{category}_{platform}_{budget_key}",
+                'recommendations_loaded': recommendations_loaded
+            }
+        })
+        
+    except Exception as e:
+        print(f"❌ Error: {e}")
+        import traceback
+        traceback.print_exc()
+        return jsonify({'success': False, 'error': str(e)}), 500
 
+
+def find_alternative_recommendations(category, budget):
+    """Find alternative category-platform combinations when primary search fails"""
+    try:
+        conn = get_db_connection()
+        cursor = conn.cursor(dictionary=True)
+        
+        # Find other categories with similar price range
+        cursor.execute("""
+            SELECT 
+                category,
+                platform,
+                ROUND(AVG(discount_percent), 1) as avg_discount,
+                COUNT(*) as product_count,
+                CONCAT('₹', FORMAT(MIN(price), 0), ' - ₹', FORMAT(MAX(price), 0)) as price_range,
+                MIN(price) as min_price,
+                MAX(price) as max_price
+            FROM products
+            WHERE price BETWEEN %s AND %s
+            GROUP BY category, platform
+            HAVING product_count >= 3
+            ORDER BY avg_discount DESC
+            LIMIT 5
+        """, (budget * 0.5, budget * 2.0))
+        
+        alternatives = cursor.fetchall()
+        cursor.close()
+        conn.close()
+        
+        return alternatives
+        
+    except Exception as e:
+        print(f"Error finding alternatives: {e}")
+        return []
 
 @app.route('/api/categories')
 def get_categories():
@@ -1065,190 +1439,8 @@ def get_platforms():
     except Exception as e:
         return jsonify({'success': False, 'error': str(e)}), 400
 
-# ===== IMPROVED SEARCH ROUTE =====
-# Replace your existing /api/search route with this improved version
 
-@app.route('/api/search', methods=['POST'])
-def search_products():
-    """🎯 Multi-platform product search and comparison - NO IMAGES"""
-    if 'user_email' not in session:
-        return jsonify({
-            'success': False,
-            'error': 'User not authenticated'
-        }), 401
 
-    try:
-        from api_integrations import MultiPlatformAPIIntegration
-        
-        data = request.json
-        product_name = data.get('product_name', '').strip()
-        max_price = float(data.get('max_price')) if data.get('max_price') else None
-        sort_by = data.get('sort_by', 'price')
-
-        if not product_name:
-            return jsonify({
-                'success': False,
-                'error': 'Product name is required'
-            }), 400
-
-        print(f"\n{'='*70}")
-        print(f"🔍 MULTI-PLATFORM SEARCH REQUEST")
-        print(f"{'='*70}")
-        print(f"User: {session.get('user_email')}")
-        print(f"Query: {product_name}")
-        print(f"Max Price: ₹{max_price:,.0f}" if max_price else "Max Price: No limit")
-        print(f"Sort By: {sort_by}")
-        print(f"{'='*70}\n")
-
-        # Initialize multi-platform API
-        api = MultiPlatformAPIIntegration()
-
-        # Compare products across platforms
-        comparison_result = api.compare_products(
-            query=product_name,
-            max_price=max_price
-        )
-
-        all_products = comparison_result['products']
-
-        # Enhanced product filtering with fuzzy matching
-        if all_products:
-            try:
-                tokens = [t.lower() for t in product_name.split() if len(t) >= 2]
-            except Exception:
-                tokens = []
-
-            STOPWORDS = {'laptop', 'laptops', 'notebook', 'pc', 'computer', 'computers', 
-                        'mobile', 'phone', 'device', 'watch', 'watches', 'shoe', 'shoes',
-                        'headphone', 'headphones', 'earphone', 'earphones'}
-            tokens = [t for t in tokens if t not in STOPWORDS]
-
-            if tokens:
-                import math
-                import difflib
-
-                def token_matches_in_text(tok: str, text: str) -> bool:
-                    if not tok or not text:
-                        return False
-                    if tok in text:
-                        return True
-                    ratio = difflib.SequenceMatcher(None, tok, text).ratio()
-                    return ratio >= 0.72
-
-                def score_product(product: dict) -> int:
-                    name = (product.get('product_name') or '').lower()
-                    platform = (product.get('platform') or '').lower()
-                    category = (product.get('category') or '').lower()
-                    match_count = 0
-                    for tok in tokens:
-                        if token_matches_in_text(tok, name):
-                            match_count += 2  # Name matches count double
-                        elif token_matches_in_text(tok, platform):
-                            match_count += 1
-                        elif token_matches_in_text(tok, category):
-                            match_count += 1
-                    return match_count
-
-                min_required = max(1, math.ceil(len(tokens) * 0.4))
-                scored = [(p, score_product(p)) for p in all_products]
-                filtered = [p for p, s in scored if s >= min_required]
-
-                if filtered:
-                    print(f"🔎 Filtered to {len(filtered)}/{len(all_products)} relevant products")
-                    all_products = filtered
-                else:
-                    softer = [p for p, s in scored if s >= 1]
-                    if softer:
-                        print(f"🔎 Using softer match: {len(softer)} products")
-                        all_products = softer
-
-        # Sort products
-        if sort_by == 'discount':
-            all_products.sort(key=lambda x: x['discount_percent'], reverse=True)
-        else:  # sort by price
-            all_products.sort(key=lambda x: x['discounted_price'])
-
-        # Format products for frontend - NO IMAGES
-        formatted_products = []
-        for product in all_products:
-            formatted_products.append({
-                'name': product['product_name'],
-                'mrp': product['price'],
-                'sale_price': product['discounted_price'],
-                'discount': product['discount_percent'],
-                'product_link': product.get('product_url', '#'),
-                'platform': product['platform'],
-                'rating': product['rating'],
-                'savings': product.get('savings', product['price'] - product['discounted_price'])
-            })
-
-        # Prepare response
-        response = {
-            'success': True,
-            'products': formatted_products,
-            'total_count': comparison_result['total_count'],
-            'amazon_count': comparison_result['amazon_count'],
-            'flipkart_count': comparison_result['flipkart_count']
-        }
-
-        # Add best deal info
-        # Add best deal info with safe defaults
-        if comparison_result.get('best_deal'):
-            best = comparison_result['best_deal']
-            response['best_deal'] = {
-                'name': best.get('product_name', 'Unknown Product'),
-                'mrp': best.get('price', 0),
-                'sale_price': best.get('discounted_price', 0),
-                'discount': best.get('discount_percent', 0),
-                'platform': best.get('platform', 'Unknown'),
-                'image_url': best.get('image_url', 'https://via.placeholder.com/300x200?text=Product'),
-                'product_link': best.get('product_url', '#'),
-                'rating': best.get('rating', 0)
-            }
-        else:
-            # Provide fallback if no best deal found
-            if formatted_products:
-                first_product = all_products[0]
-                response['best_deal'] = {
-                    'name': first_product.get('product_name', 'Product'),
-                    'mrp': first_product.get('price', 0),
-                    'sale_price': first_product.get('discounted_price', 0),
-                    'discount': first_product.get('discount_percent', 0),
-                    'platform': first_product.get('platform', 'Platform'),
-                    'image_url': first_product.get('image_url', 'https://via.placeholder.com/300x200?text=Product'),
-                    'product_link': first_product.get('product_url', '#'),
-                    'rating': first_product.get('rating', 0)
-                } 
-
-        # Add highest discount info
-        if comparison_result.get('highest_discount'):
-            highest = comparison_result['highest_discount']
-            response['highest_discount_product'] = {
-                'name': highest['product_name'],
-                'mrp': highest['price'],
-                'sale_price': highest['discounted_price'],
-                'discount': highest['discount_percent'],
-                'platform': highest['platform'],
-                'product_link': highest.get('product_url', '#')
-            }
-
-        # Add platform statistics
-        response['platform_stats'] = comparison_result.get('platform_stats', {})
-        response['best_platform'] = comparison_result.get('best_platform')
-
-        print(f"\n✅ SEARCH COMPLETE")
-        print(f"   Total Products: {len(formatted_products)}")
-        print(f"   Best Deal Platform: {comparison_result.get('best_deal', {}).get('platform', 'N/A')}")
-        print(f"   Overall Best Platform: {comparison_result.get('best_platform', 'N/A')}")
-        print(f"{'='*70}\n")
-
-        return jsonify(response)
-
-    except Exception as e:
-        print(f"❌ Error in product search: {e}")
-        import traceback
-        traceback.print_exc()
-        return jsonify({'success': False, 'error': str(e)}), 400
 
 if __name__ == '__main__':
-    app.run(host='0.0.0.0', port=5000, debug=True)  
+    app.run(host='0.0.0.0', port=5000, debug=True)   

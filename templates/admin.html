@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Admin Dashboard - SmartShop AI</title>
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css"> 
     <link rel="stylesheet" href="{{ url_for('static', filename='admin.css') }}">
 </head>
 <body>
@@ -273,7 +273,7 @@
                         <h3>Platform-wise Distribution</h3>
                         <div id="platformChart" class="chart-placeholder">
                             <i class="fas fa-chart-bar"></i>
-                            <p>Loading chart data...</p>
+                            <p>Loading chart data...</p> 
                         </div>
                     </div>
                 </div>
@@ -286,15 +286,15 @@
                     <p>Create beautiful affiliate product cards in seconds</p>
                 </div>
 
-                <div class="card-generator-instructions">
-                    <h3>📋 How to Use:</h3>
+                    <div class="card-generator-instructions">
+                    <h3><i class="fas fa-info-circle"></i> How to Use:</h3>
                     <ol>
                         <li><strong>Product URL:</strong> Paste your affiliate link (EarnKaro, Amazon, Flipkart, etc.)</li>
                         <li><strong>Image URL:</strong> Right-click on product image → "Copy image address" → Paste here</li>
-                        <li><strong>Product Details:</strong> Add product name, price, and rating</li>
+                        <li><strong>Product Details:</strong> Add product name, price, rating, discount, platform, and category</li>
                         <li><strong>Generate:</strong> Click "Add Product" to create the card</li>
                         <li><strong>Copy Code:</strong> Click "Copy HTML" to get the code for your website</li>
-                    </ol>
+                    </ol> 
                 </div>
 
                 <div id="cardAlert" class="card-alert"></div>
@@ -326,13 +326,53 @@
                         </div>
 
                         <div class="form-group">
-                            <label>Rating</label>
-                            <input type="text" id="cardRating" value="4.5" placeholder="4.5">
-                        </div>
+                        <label>Rating</label>
+                        <input type="text" id="cardRating" value="4.5" placeholder="4.5">
+                    </div>
+
+                    <div class="form-group">
+                        <label>Discount (%) <span style="color: #e74c3c;">*</span></label>
+                        <input type="number" id="cardDiscount" placeholder="22" min="0" max="100">
+                        <small>Enter discount percentage (e.g., 22 for 22% off)</small>
+                    </div>
+
+                    <div class="form-group">
+                        <label>Platform <span style="color: #e74c3c;">*</span></label>
+                        <select id="cardPlatform">
+                            <option value="">Select Platform</option>
+                            <option value="Flipkart">Flipkart</option>
+                            <option value="Amazon">Amazon</option>
+                            <option value="Myntra">Myntra</option>
+                            <option value="Meesho">Meesho</option>
+                            <option value="Snapdeal">Snapdeal</option>
+                            <option value="Ajio">Ajio</option>
+                        </select>
+                        <small>Select the e-commerce platform</small>
+                    </div>
+
+
+                    <div class="form-group">
+                    <label>Category <span style="color: #e74c3c;">*</span></label>
+                    <select id="cardCategory">
+                        <option value="">Select Category</option>
+                        <option value="Electronics">Electronics</option>
+                        <option value="Electronics">Laptops</option> 
+                        <option value="Mobile">Mobile</option>
+                        <option value="Fashion">Fashion</option>
+                        <option value="Clothing">Clothing</option>
+                        <option value="Home & Kitchen">Home & Kitchen</option>
+                        <option value="Beauty & Personal Care">Beauty & Personal Care</option>
+                        <option value="Sports & Fitness">Sports & Fitness</option>
+                        <option value="Books">Books</option>
+                        <option value="Toys & Games">Toys & Games</option>
+                        <option value="Grocery">Grocery</option>
+                    </select>
+                    <small>Select the product category</small>
+                </div>
 
                         <button class="btn-add" onclick="addProductCard()">
                             <i class="fas fa-plus"></i> Add Product
-                        </button>
+                        </button> 
                     </div>
 
                     <div class="card-preview-section">

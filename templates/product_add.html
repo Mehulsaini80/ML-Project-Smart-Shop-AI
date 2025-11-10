@@ -355,9 +355,29 @@
                 </div>
 
                 <div class="form-group">
-                    <label>Rating</label>
-                    <input type="text" id="rating" value="4.5" placeholder="4.5">
-                </div>
+                <label>Rating</label>
+                <input type="text" id="cardRating" value="4.5" placeholder="4.5">
+            </div>
+
+            <div class="form-group">
+                <label>Discount (%) <span style="color: #e74c3c;">*</span></label>
+                <input type="number" id="cardDiscount" placeholder="22" min="0" max="100">
+                <small>Enter discount percentage (e.g., 22 for 22% off)</small>
+            </div>
+
+            <div class="form-group">
+                <label>Platform <span style="color: #e74c3c;">*</span></label>
+                <select id="cardPlatform">
+                    <option value="">Select Platform</option>
+                    <option value="Flipkart">Flipkart</option>
+                    <option value="Amazon">Amazon</option>
+                    <option value="Myntra">Myntra</option>
+                    <option value="Meesho">Meesho</option>
+                    <option value="Snapdeal">Snapdeal</option>
+                    <option value="Ajio">Ajio</option>
+                </select>
+                <small>Select the e-commerce platform</small> 
+            </div>
 
                 <button class="btn btn-primary" onclick="addProduct()">
                     ➕ Add Product

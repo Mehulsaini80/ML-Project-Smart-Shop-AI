@@ -398,6 +398,21 @@ body {
         gap: 20px;
     }
 }
+
+/* Pulse animation for discount badge */
+@keyframes pulse {
+    0%, 100% {
+        transform: scale(1);
+    }
+    50% {
+        transform: scale(1.05);
+    }
+}
+
+/* Make sure image container has relative positioning for badges */
+.product-image-container {
+    position: relative;
+}
     </style>
 </head>
 <body>
@@ -413,6 +428,7 @@ body {
                 <li><a href="/predict">Predict</a></li>
                 <li><a href="/shop-now" style="color: #667eea;">Shop Now</a></li>
                 <li><a href="/contact">Contact</a></li>
+                <li><a href="/inquiry">Inquiry</a></li> 
             </ul>
         </div>
     </nav>
@@ -509,14 +525,21 @@ body {
             
             productsGrid.innerHTML = cards.map((card, index) => `
                 <div class="product-card" style="animation-delay: ${index * 0.1}s;">
-                    <div class="product-image-container">
-                        <span class="badge">
-                            <i class="fas fa-certificate"></i>
-                            Featured
-                        </span>
+                    <div class="product-image-container" style="position: relative;">
+                        ${card.platform ? `
+                            <span style="position: absolute; top: 10px; left: 10px; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; padding: 8px 14px; border-radius: 8px; font-size: 0.85rem; font-weight: 600; box-shadow: 0 2px 10px rgba(102, 126, 234, 0.4); z-index: 10; display: flex; align-items: center; gap: 5px;">
+                                <i class="fas fa-store"></i>
+                                ${card.platform}
+                            </span>
+                        ` : ''}
+                        ${card.discount && card.discount > 0 ? `
+                            <span style="position: absolute; top: 10px; right: 10px; background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%); color: white; padding: 8px 14px; border-radius: 8px; font-size: 0.95rem; font-weight: 700; box-shadow: 0 2px 10px rgba(240, 147, 251, 0.5); z-index: 10; animation: pulse 2s infinite;">
+                                ${card.discount}% OFF
+                            </span>
+                        ` : ''}
                         <img src="${card.image_url}" 
-                             alt="${card.product_name}"
-                             onerror="this.src='https://via.placeholder.com/250x250?text=Product+Image'">
+                            alt="${card.product_name}"
+                            onerror="this.src='https://via.placeholder.com/250x250?text=Product+Image'">
                     </div>
                     <div class="product-info">
                         <h3 class="product-name">${card.product_name}</h3>
@@ -526,9 +549,9 @@ body {
                         </span>
                         <div class="price">${card.price}</div>
                         <a href="${card.product_url}" 
-                           target="_blank" 
-                           class="buy-button"
-                           onclick="trackClick('${card.product_name}')">
+                        target="_blank" 
+                        class="buy-button"
+                        onclick="trackClick('${card.product_name}')">
                             <i class="fas fa-shopping-cart"></i>
                             Buy Now
                         </a>

@@ -710,7 +710,7 @@ let productCards = [];
 
 // Update preview on input
 document.addEventListener('DOMContentLoaded', function() {
-    const cardInputs = ['cardProductUrl', 'cardImageUrl', 'cardProductName', 'cardPrice', 'cardRating'];
+    const cardInputs = ['cardProductUrl', 'cardImageUrl', 'cardProductName', 'cardPrice', 'cardRating', 'cardDiscount', 'cardPlatform', 'cardCategory'];
     cardInputs.forEach(id => {
         const element = document.getElementById(id);
         if (element) {
@@ -725,8 +725,11 @@ function updateCardPreview() {
     const productName = document.getElementById('cardProductName')?.value || '';
     const price = document.getElementById('cardPrice')?.value || '';
     const rating = document.getElementById('cardRating')?.value || '4.5';
+    const discount = document.getElementById('cardDiscount')?.value || '';
+    const platform = document.getElementById('cardPlatform')?.value || '';
+    const category = document.getElementById('cardCategory')?.value || '';
 
-    const previewContainer = document.getElementById('cardPreviewContainer');
+    const previewContainer = document.getElementById('cardPreviewContainer'); 
     if (!previewContainer) return;
 
     if (!imageUrl && !productName && !price) {
@@ -742,6 +745,8 @@ function updateCardPreview() {
     previewContainer.innerHTML = `
         <div class="product-card-preview">
             <div class="image-container">
+                ${platform ? `<div class="card-platform-badge">${platform}</div>` : ''}
+                ${discount ? `<div class="card-discount-badge">${discount}% OFF</div>` : ''}
                 ${imageUrl ? `<img src="${imageUrl}" alt="${productName}" onerror="this.outerHTML='<i class=\\'fas fa-image\\' style=\\'font-size: 5rem; color: #ccc;\\'></i>'">` : '<i class="fas fa-image" style="font-size: 5rem; color: #ccc;"></i>'}
             </div>
             <div class="card-info">
@@ -773,11 +778,14 @@ async function addProductCard() {
     const productName = document.getElementById('cardProductName')?.value.trim();
     const price = document.getElementById('cardPrice')?.value.trim();
     const rating = document.getElementById('cardRating')?.value.trim() || '4.5';
+    const discount = document.getElementById('cardDiscount')?.value.trim() || '0';
+    const platform = document.getElementById('cardPlatform')?.value.trim();
+    const category = document.getElementById('cardCategory')?.value.trim();
 
-    if (!productUrl || !imageUrl || !productName || !price) {
-        showCardAlert('Please fill all required fields!', 'error');
+    if (!productUrl || !imageUrl || !productName || !price || !platform || !category) {
+        showCardAlert('Please fill all required fields (including platform and category)!', 'error');
         return;
-    }
+    } 
 
     try {
         const response = await fetch('/api/admin/product-cards/add', {
@@ -785,12 +793,15 @@ async function addProductCard() {
             headers: { 'Content-Type': 'application/json' },
             credentials: 'include',
             body: JSON.stringify({
-                product_url: productUrl,
-                image_url: imageUrl,
-                product_name: productName,
-                price: price,
-                rating: rating
-            })
+            product_url: productUrl,
+            image_url: imageUrl,
+            product_name: productName,
+            price: price,
+            rating: rating,
+            discount: parseInt(discount) || 0,
+            platform: platform,
+            category: category 
+        })
         });
 
         const data = await response.json();
@@ -809,14 +820,18 @@ async function addProductCard() {
 }
 
 function clearCardForm() {
-    const fields = ['cardProductUrl', 'cardImageUrl', 'cardProductName', 'cardPrice'];
+    const fields = ['cardProductUrl', 'cardImageUrl', 'cardProductName', 'cardPrice', 'cardDiscount'];
     fields.forEach(id => {
         const element = document.getElementById(id);
         if (element) element.value = '';
     });
     const ratingField = document.getElementById('cardRating');
     if (ratingField) ratingField.value = '4.5';
-    updateCardPreview();
+    const platformField = document.getElementById('cardPlatform');
+    if (platformField) platformField.value = '';
+    const categoryField = document.getElementById('cardCategory');
+    if (categoryField) categoryField.value = '';
+    updateCardPreview(); 
 }
 
 async function removeProductCard(id) {
@@ -846,7 +861,9 @@ async function removeProductCard(id) {
 
 function generateCardHTML(product) {
     return `<div class="product-card" style="max-width: 350px; background: white; border-radius: 12px; box-shadow: 0 2px 8px rgba(0,0,0,0.1); overflow: hidden; font-family: Arial, sans-serif;">
-  <div style="padding: 30px; text-align: center; background: #f9f9f9;">
+  <div style="padding: 30px; text-align: center; background: #f9f9f9; position: relative;">
+    ${product.platform ? `<div style="position: absolute; top: 15px; left: 15px; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; padding: 6px 12px; border-radius: 6px; font-size: 0.85rem; font-weight: 600; box-shadow: 0 2px 8px rgba(0,0,0,0.2);">${product.platform}</div>` : ''}
+    ${product.discount ? `<div style="position: absolute; top: 15px; right: 15px; background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%); color: white; padding: 8px 14px; border-radius: 6px; font-size: 0.95rem; font-weight: 700; box-shadow: 0 2px 10px rgba(240, 147, 251, 0.4);">${product.discount}% OFF</div>` : ''}
     <img src="${product.imageUrl}" alt="${product.productName}" style="width: 100%; max-width: 250px; height: auto; object-fit: contain;">
   </div>
   <div style="padding: 20px;">
@@ -856,7 +873,7 @@ function generateCardHTML(product) {
     <a href="${product.productUrl}" target="_blank" style="display: block; width: 100%; background: #ff9f00; color: white; text-align: center; padding: 14px; border-radius: 6px; text-decoration: none; font-size: 16px; font-weight: 600; box-sizing: border-box;">🛒 Buy Now</a>
   </div>
 </div>`;
-}
+} 
 
 function copyCardHTML(product) {
     const html = generateCardHTML(product);
@@ -898,8 +915,12 @@ function renderProductCards() {
 
     savedCardsGrid.innerHTML = productCards.map(product => `
         <div class="saved-card-item">
-            <img src="${product.imageUrl}" alt="${product.productName}" class="card-image" 
-                 onerror="this.outerHTML='<div class=card-image style=display:flex;align-items:center;justify-content:center;><i class=fas fa-image style=font-size:3rem;color:#ccc;></i></div>'">
+            <div style="position: relative;">
+                <img src="${product.imageUrl}" alt="${product.productName}" class="card-image" 
+                    onerror="this.outerHTML='<div class=card-image style=display:flex;align-items:center;justify-content:center;><i class=fas fa-image style=font-size:3rem;color:#ccc;></i></div>'">
+                ${product.platform ? `<div style="position: absolute; top: 10px; left: 10px; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; padding: 4px 8px; border-radius: 4px; font-size: 0.75rem; font-weight: 600;">${product.platform}</div>` : ''}
+                ${product.discount ? `<div style="position: absolute; top: 10px; right: 10px; background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%); color: white; padding: 4px 8px; border-radius: 4px; font-size: 0.75rem; font-weight: 700;">${product.discount}% OFF</div>` : ''}
+            </div>
             <div class="card-details">
                 <h4>${product.productName}</h4>
                 <div style="color: #888; font-size: 0.9rem;">⭐ ${product.rating}</div>
@@ -918,7 +939,9 @@ function renderProductCards() {
             </div>
         </div>
     `).join('');
-}
+}  // ✅ THIS CLOSING BRACE WAS MISSING!
+
+// ===== LOAD PRODUCT CARDS FROM DATABASE =====
 
 
 // ===== LOAD PRODUCT CARDS FROM DATABASE =====
@@ -933,13 +956,16 @@ async function loadProductCards() {
         if (data.success) {
             // Convert database format to frontend format
             productCards = data.cards.map(card => ({
-                id: card.id,
-                productUrl: card.product_url,
-                imageUrl: card.image_url,
-                productName: card.product_name,
-                price: card.price,
-                rating: card.rating
-            }));
+            id: card.id,
+            productUrl: card.product_url,
+            imageUrl: card.image_url,
+            productName: card.product_name,
+            price: card.price,
+            rating: card.rating,
+            discount: card.discount || 0,
+            platform: card.platform || '',
+            category: card.category || '' 
+        }));
             
             renderProductCards();
             console.log(`✅ Loaded ${productCards.length} product cards from database`);

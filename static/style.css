@@ -1421,3 +1421,21 @@ input[type="range"]::-moz-range-thumb {
         height: 900px;
     }
 }
+
+
+
+/* Highlighted Shop Now Button */
+.nav-menu .shop-now-highlight {
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    padding: 8px 20px;
+    border-radius: 20px;
+    color: white !important;
+    font-weight: 600;
+    transition: all 0.3s ease;
+    box-shadow: 0 4px 15px rgba(102, 126, 234, 0.3);
+}
+
+.nav-menu .shop-now-highlight:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 6px 20px rgba(102, 126, 234, 0.5);
+}

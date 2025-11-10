@@ -15,7 +15,7 @@ DB_CONFIG = {
     'host': 'localhost',
     'user': 'root',
     'password': 'Mehulmysql@90',
-    'database': 'project_smart' 
+    'database': 'project_smart'  
 }
 
 def connect_to_database(): 
@@ -50,39 +50,44 @@ def load_data_from_db():
 def preprocess_data(df):
     print("\n[Processing] Preprocessing data...")
     
-    # Create a copy to avoid modifying original
     df = df.copy()
     
-    # Encode categorical variables
     label_encoders = {}
     
-    # Encode platform
+
     le_platform = LabelEncoder()
-    df['platform_encoded'] = le_platform.fit_transform(df['platform'])
+    df['platform_encoded'] = le_platform.fit_transform(df['platform'].astype(str))
     label_encoders['platform'] = le_platform
-    
-    # Encode category
+  
+    label_encoders['platform_mapping'] = dict(zip(le_platform.classes_, range(len(le_platform.classes_))))
+
+
     le_category = LabelEncoder()
-    df['category_encoded'] = le_category.fit_transform(df['category'])
+    df['category_encoded'] = le_category.fit_transform(df['category'].astype(str))
     label_encoders['category'] = le_category
+  
+    label_encoders['category_mapping'] = dict(zip(le_category.classes_, range(len(le_category.classes_))))
+
+
+    label_encoders['available_platforms'] = df['platform'].unique().tolist()
+    label_encoders['available_categories'] = df['category'].unique().tolist()
     
-    # Feature engineering
+
     df['price_range'] = pd.cut(df['price'], bins=[0, 1000, 5000, 15000, 30000, 100000], 
                                 labels=[0, 1, 2, 3, 4])
     df['price_range'] = df['price_range'].astype(int)
     
-    # Discount effectiveness
+
     df['discount_effectiveness'] = (df['price'] - df['discounted_price']) / df['price']
     
-    # High discount flag (>20%)
     df['high_discount'] = (df['discount_percent'] > 20).astype(int)
     
-    # Rating category
+
     df['rating_category'] = pd.cut(df['rating'], bins=[0, 3.5, 4.0, 4.5, 5.0], 
                                     labels=[0, 1, 2, 3])
     df['rating_category'] = df['rating_category'].astype(int)
     
-    # Stock status
+  
     df['stock_status'] = pd.cut(df['stock'], bins=[0, 50, 150, 300, 500], 
                                  labels=[0, 1, 2, 3])
     df['stock_status'] = df['stock_status'].astype(int)
@@ -93,30 +98,58 @@ def preprocess_data(df):
     
     return df, label_encoders
 
+
+def create_category_platform_stats(df):
+    """Create statistics for each category-platform combination"""
+    print("\n[Processing] Creating category-platform statistics...")
+    
+    stats = []
+    
+    for category in df['category'].unique():
+        for platform in df['platform'].unique():
+            subset = df[(df['category'] == category) & (df['platform'] == platform)]
+            
+            if len(subset) > 0:
+                stats.append({
+                    'category': category,
+                    'platform': platform,
+                    'avg_discount': subset['discount_percent'].mean(),
+                    'avg_price': subset['price'].mean(),
+                    'product_count': len(subset),
+                    'avg_rating': subset['rating'].mean(),
+                    'price_min': subset['price'].min(),
+                    'price_max': subset['price'].max()
+                })
+    
+    stats_df = pd.DataFrame(stats)
+    
+    with open('category_platform_stats.pkl', 'wb') as f:
+        pickle.dump(stats_df, f)
+    
+    print(f"✅ Created stats for {len(stats)} category-platform combinations")
+    return stats_df
+
 def train_discount_model(df, label_encoders):
     """Train model to predict discount percentage"""
     print("\n" + "="*70)
     print("TRAINING DISCOUNT PREDICTION MODEL (Regression)")
     print("="*70)
     
-    # Features for discount prediction
     feature_cols = ['platform_encoded', 'category_encoded', 'price', 
                     'rating', 'stock', 'price_range', 'rating_category', 'stock_status']
     
     X = df[feature_cols]
     y = df['discount_percent']
     
-    # Split data
     X_train, X_test, y_train, y_test = train_test_split(
         X, y, test_size=0.2, random_state=42
     )
     
-    # Scale features
     scaler = StandardScaler()
     X_train_scaled = scaler.fit_transform(X_train)
     X_test_scaled = scaler.transform(X_test)
     
-    # Train multiple models
+
     models = {
         'Linear Regression': LinearRegression(),
         'Random Forest': RandomForestRegressor(n_estimators=100, random_state=42, max_depth=10),
@@ -158,24 +191,24 @@ def train_platform_model(df, label_encoders):
     print("TRAINING PLATFORM PREDICTION MODEL (Classification)")
     print("="*70)
     
-    # Features for platform prediction
+
     feature_cols = ['category_encoded', 'price', 'discount_percent', 
                     'rating', 'stock', 'price_range', 'discount_effectiveness']
     
     X = df[feature_cols]
     y = df['platform_encoded']
     
-    # Split data
+
     X_train, X_test, y_train, y_test = train_test_split(
         X, y, test_size=0.2, random_state=42, stratify=y
     )
     
-    # Scale features
+
     scaler = StandardScaler()
     X_train_scaled = scaler.fit_transform(X_train)
     X_test_scaled = scaler.transform(X_test)
     
-    # Train Random Forest (best for multi-class classification)
+
     model = RandomForestClassifier(n_estimators=100, random_state=42, max_depth=10)
     
     print("\nTraining Random Forest Classifier...")
@@ -196,7 +229,7 @@ def save_models(discount_model, discount_scaler, discount_features, discount_nam
     """Save all trained models and preprocessing objects"""
     print("\n[Saving] Saving models and encoders...")
     
-    # Save discount prediction model
+
     with open('discount_model.pkl', 'wb') as f:
         pickle.dump(discount_model, f)
     print("✅ Discount model saved: discount_model.pkl")
@@ -209,7 +242,7 @@ def save_models(discount_model, discount_scaler, discount_features, discount_nam
         pickle.dump(discount_features, f)
     print("✅ Discount features saved: discount_features.pkl")
     
-    # Save platform prediction model
+
     with open('platform_model.pkl', 'wb') as f:
         pickle.dump(platform_model, f)
     print("✅ Platform model saved: platform_model.pkl")
@@ -222,12 +255,24 @@ def save_models(discount_model, discount_scaler, discount_features, discount_nam
         pickle.dump(platform_features, f)
     print("✅ Platform features saved: platform_features.pkl")
     
-    # Save label encoders
+
     with open('label_encoders.pkl', 'wb') as f:
         pickle.dump(label_encoders, f)
     print("✅ Label encoders saved: label_encoders.pkl")
-    
-    # Save model metadata
+        
+
+    categories_platforms = {
+        'categories': label_encoders['available_categories'],
+        'platforms': label_encoders['available_platforms'],
+        'category_mapping': label_encoders['category_mapping'],
+        'platform_mapping': label_encoders['platform_mapping']
+    }
+
+    with open('categories_platforms.pkl', 'wb') as f:
+        pickle.dump(categories_platforms, f)
+    print("✅ Categories and platforms saved: categories_platforms.pkl") 
+        
+
     metadata = {
         'discount_model_name': discount_name,
         'platform_model_name': 'Random Forest Classifier'
@@ -241,7 +286,7 @@ def main():
     print("PRODUCT DISCOUNT & PLATFORM PREDICTOR - ML MODEL TRAINING")
     print("="*70)
     
-    # Step 1: Load data
+
     print("\n[1/4] Loading data from database...")
     df = load_data_from_db()
     
@@ -251,24 +296,32 @@ def main():
     
     print(f"Loaded {len(df)} products from database")
     
-    # Step 2: Preprocess data
+
     print("\n[2/4] Preprocessing data...")
     df, label_encoders = preprocess_data(df)
     
-    # Step 3: Train discount prediction model
+    
+    print("\n[2/4] Preprocessing data...")
+    df, label_encoders = preprocess_data(df)
+
+    print("\n[2.5/4] Creating category-platform statistics...")
+    stats_df = create_category_platform_stats(df)
+    
+    
+    
     print("\n[3/4] Training discount prediction model...")
     discount_model, discount_scaler, discount_features, discount_name = train_discount_model(df, label_encoders)
     
-    # Train platform prediction model
+
     print("\n[3/4] Training platform prediction model...")
     platform_model, platform_scaler, platform_features = train_platform_model(df, label_encoders)
     
-    # Step 4: Save models
+
     print("\n[4/4] Saving models...")
     save_models(discount_model, discount_scaler, discount_features, discount_name,
                 platform_model, platform_scaler, platform_features, label_encoders)
     
-    # Summary
+
     print("\n" + "="*70)
     print("✅ TRAINING COMPLETED SUCCESSFULLY!")
     print("="*70)

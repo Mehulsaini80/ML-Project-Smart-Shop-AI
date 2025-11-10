@@ -1177,3 +1177,110 @@ body {
         transform: translateY(0);
     }
 }
+
+
+/* Product Card Platform and Discount Badges */
+.card-platform-badge {
+    position: absolute;
+    top: 15px;
+    left: 15px;
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    color: white;
+    padding: 6px 12px;
+    border-radius: 6px;
+    font-size: 0.85rem;
+    font-weight: 600;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.2);
+    z-index: 10;
+}
+
+.card-discount-badge {
+    position: absolute;
+    top: 15px;
+    right: 15px;
+    background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+    color: white;
+    padding: 8px 14px;
+    border-radius: 6px;
+    font-size: 0.95rem;
+    font-weight: 700;
+    box-shadow: 0 2px 10px rgba(240, 147, 251, 0.4);
+    z-index: 10;
+    animation: pulse 2s infinite;
+}
+
+@keyframes pulse {
+    0%, 100% {
+        transform: scale(1);
+    }
+    50% {
+        transform: scale(1.05);
+    }
+}
+
+.product-card-preview .image-container {
+    position: relative;
+}
+
+/* ===== ENHANCED CARD GENERATOR FORM STYLING ===== */
+.card-form-section {
+    background: var(--card-bg) !important;
+    border: 1px solid rgba(102, 126, 234, 0.2);
+}
+
+.card-form-section h2 {
+    color: var(--text-primary) !important;
+    background: var(--primary-gradient);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+}
+
+.card-form-section .form-group label {
+    color: var(--text-secondary) !important;
+}
+
+.card-form-section .form-group input,
+.card-form-section .form-group select {
+    background: var(--bg-dark) !important;
+    color: var(--text-primary) !important;
+    border-color: rgba(102, 126, 234, 0.3) !important;
+}
+
+.card-form-section .form-group input::placeholder {
+    color: var(--text-secondary);
+    opacity: 0.6;
+}
+
+.card-form-section .form-group small {
+    color: var(--text-secondary) !important;
+}
+
+.card-preview-section {
+    background: var(--card-bg) !important;
+    border: 1px solid rgba(102, 126, 234, 0.2);
+}
+
+.card-preview-section h2 {
+    color: var(--text-primary) !important;
+    background: var(--primary-gradient);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+}
+
+.card-generator-instructions {
+    background: var(--card-bg) !important;
+    border-left: 4px solid var(--accent-purple) !important;
+    color: var(--text-primary);
+}
+
+.card-generator-instructions h3 {
+    color: var(--accent-purple) !important;
+}
+
+.card-generator-instructions li {
+    color: var(--text-secondary) !important;
+}
+
+.card-generator-instructions strong {
+    color: var(--text-primary);
+}
